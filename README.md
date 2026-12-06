@@ -73,7 +73,7 @@ This is a hypothesis, not a confirmed explanation: each configuration was evalua
 
 **Experiment Tracking:** Weights & Biases (W&B) was used for experiment tracking and hyperparameter optimization. The project workspace is private, but the key results—including sweep rankings, the selected configuration, and model comparison tables—are publicly available in [`results/`](results/).
 
-Section 3.5.2 of the notebook loads the saved ranking from `results/valid_sweep_comparison.csv`, so the following sections can be followed without W&B access.
+Section 3.5.2 of the notebook loads the saved ranking from `results/high/valid_sweep_comparison.csv`, so the following sections can be followed without W&B access.
 
 ## Final test results
 
@@ -89,7 +89,7 @@ The selected **High-FLOPs Custom CNN (Baseline configuration)** was evaluated **
 
 The test accuracy (96.20%) is very close to the validation accuracy (96.23%), which is consistent with the validation-based selection not having overfitted to the validation set.
 
-![Test confusion matrix](results/final_test/high_final-evaluation_final_test_test_confusion_matrix.png)
+![Test confusion matrix](results/high/final_test/high_final-evaluation_final_test_test_confusion_matrix.png)
 
 ### Per-class results
 
@@ -130,7 +130,7 @@ The pairs are similar to those found on the validation set (for example SeaLake 
 | Checkpoint size | 67.8 MB |
 | Throughput (Tesla T4, batch 32) | about 1,197 images/s |
 
-All test results are saved in [`results/final_test/`](results/final_test/). The final report is [`high_final_evaluation_final_report.md`](results/final_test/high_final_evaluation_final_report.md). Raw predictions are not stored in the repository.
+All test results are saved in [`results/high/final_test/`](results/high/final_test/). The final report is [`high_final_evaluation_final_report.md`](results/high/final_test/high_final_evaluation_final_report.md). Raw predictions are not stored in the repository.
 
 The final model is included in [`deploy/`](deploy/) for the local inference API. A public copy is also available through the Hugging Face Model Repository linked above.
 
