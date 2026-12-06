@@ -2,6 +2,8 @@
 
 A custom residual CNN for 10-class land-use classification on the EuroSAT RGB dataset, with a focus on **error analysis** and **Grad-CAM interpretability** rather than accuracy alone.
 
+This repository contains two models trained on the same data and split: the **High** model (documented below, complete through deployment) and a smaller **Low** model, which is still in progress (see [Low-FLOPs model](#low-flops-model-in-progress)). Unless stated otherwise, the sections below describe the High model.
+
 ## Pretrained Model
 
 The final **High-FLOPs Custom CNN** is publicly available on Hugging Face.
@@ -186,19 +188,57 @@ Example response:
 
 The service runs locally. It is not hosted online.
 
+## Low-FLOPs model (in progress)
+
+A second, much smaller model is being developed alongside the High model above. It uses the same dataset, split and evaluation setup, but has about 553K parameters instead of about 3.5M. Phase 1 is finished; hyperparameter tuning is in progress, and the final test evaluation has not been run yet. All numbers below are on the **validation set**.
+
+| Metric | Baseline (64×64) | Experiment (128×128) |
+|---|---:|---:|
+| Accuracy | 0.9142 | 0.9635 |
+| Macro F1 | 0.9129 | 0.9625 |
+| Weighted F1 | 0.9140 | 0.9635 |
+| Validation loss | 0.2629 | 0.1072 |
+| Misclassified images | 348 | 148 |
+| Parameters | 553,178 | 553,178 |
+
+Doubling the input size improved all ten classes and removed most of the SeaLake → Forest confusions (56 → 2), without adding parameters. The cost is compute: the input has 4× more pixels and an epoch took about 81% longer on Colab. FLOPs and latency will be measured for the final selected model. The 128×128 setup was selected for hyperparameter tuning.
+
+- Notebook: [`notebooks/CNN_Low_FLOPs.ipynb`](notebooks/CNN_Low_FLOPs.ipynb) (Phase 1)
+- Result files: [`results/low/phase1/`](results/low/phase1/)
+- Planned: a MobileNetV2 baseline will be trained after the Low model is finalized. No code or results exist for it yet.
+
+### Memory note (Colab)
+
+Low was trained on Google Colab (about 12.7 GB of RAM). With 128×128 inputs, the dataset pipeline I originally used (caching decoded images and shuffling them with a buffer as large as the training set) kept every decoded training image in RAM and exhausted the memory. To train on Colab, I switched to shuffling only file paths and labels, and decoding images lazily inside `map()` with a small prefetch buffer:
+
+```python
+# Shuffle lightweight (path, label) pairs instead of decoded images
+ds = tf.data.Dataset.from_tensor_slices((file_paths, labels))
+ds = ds.shuffle(len(file_paths), seed=SEED, reshuffle_each_iteration=True)
+# Decode and resize lazily, so only a few batches live in RAM at a time
+ds = ds.map(load_and_preprocess_image, num_parallel_calls=2)
+ds = ds.batch(BATCH_SIZE).prefetch(1)
+```
+
+The published notebook uses a simpler loading pipeline that assumes enough RAM. If you run out of memory, use the pattern above (the trade-off is that images are decoded again every epoch).
+
 ## Repository structure
 
 ```text
 cnn-eurosat/
 ├── notebooks/
-│   └── CNN_High_FLOPs.ipynb
+│   ├── CNN_High_FLOPs.ipynb
+│   └── CNN_Low_FLOPs.ipynb
 ├── results/
-│   ├── Phase 2 result tables
-│   └── final_test/
-│       ├── Final test metrics
-│       ├── Final report
-│       ├── Confusion matrix
-│       └── Model complexity
+│   ├── high/
+│   │   ├── Phase 2 result tables
+│   │   └── final_test/
+│   │       ├── Final test metrics
+│   │       ├── Final report
+│   │       ├── Confusion matrix
+│   │       └── Model complexity
+│   └── low/
+│       └── phase1/
 ├── data/
 │   └── split_manifest.csv
 ├── deploy/
@@ -221,7 +261,7 @@ cnn-eurosat/
         └── split_manifest.py
 ```
 
-The notebook contains the full analysis (Phase 1, Phase 2 and the final test evaluation in Section 4) with its own inline code. The `eurosat_cnn` package is the reusable, tested version of the same utilities.
+The High notebook contains the full analysis (Phase 1, Phase 2 and the final test evaluation in Section 4) with its own inline code. The `eurosat_cnn` package is the reusable, tested version of the same utilities.
 
 ## Setup
 
@@ -257,13 +297,15 @@ Weights & Biases is optional: run `wandb login`, or set `WANDB_MODE=offline`.
 
 ## Status
 
-Phase 1 (baseline and error analysis), Phase 2 (hyperparameter tuning, Baseline configuration retained) and the final test evaluation are complete.
+Phase 1 (baseline and error analysis), Phase 2 (hyperparameter tuning, Baseline configuration retained) and the final test evaluation are complete for the High model.
 
 Final result: **96.20% test accuracy, macro F1 0.9620**.
 
 A FastAPI inference service for the final model is available in `deploy/` for local use.
 
 The final trained model is also publicly available on [Hugging Face](https://huggingface.co/DavoodParsi/eurosat-land-cover-classifier).
+
+The Low model is in progress: Phase 1 (baseline and the 128×128 input experiment) is complete and hyperparameter tuning is running. Its final test evaluation has not been run.
 
 ## Feedback
 
